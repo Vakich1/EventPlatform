@@ -227,4 +227,41 @@ public class EventTests
 
         @event.Status.Should().Be(EventStatus.UnderReview);
     }
+
+    [Fact]
+    public void Complete_RequiresPublicationAndClosesEditing()
+    {
+        var @event = CreateValidEvent();
+        Assert.Throws<DomainException>(@event.Complete);
+        @event.IsUnderReview.Should().BeTrue();
+        @event.CanEdit.Should().BeTrue();
+
+        @event.Approve();
+        @event.AddTicketType(TicketType.Create("Standard", 0, 10, @event.Id));
+        @event.TicketTypes.Should().ContainSingle();
+        @event.Publish();
+        @event.IsPublished.Should().BeTrue();
+        @event.CanEdit.Should().BeFalse();
+
+        @event.Complete();
+        @event.Status.Should().Be(EventStatus.Completed);
+        @event.IsPublished.Should().BeFalse();
+        @event.CanEdit.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Review_DecisionsCanOnlyBeMadeWhileUnderReview()
+    {
+        var @event = CreateValidEvent();
+        Assert.Throws<DomainException>(@event.SubmitForReview);
+
+        @event.Reject();
+        @event.IsRejected.Should().BeTrue();
+        Assert.Throws<DomainException>(@event.Approve);
+        Assert.Throws<DomainException>(@event.Reject);
+
+        @event.SubmitForReview();
+        @event.IsUnderReview.Should().BeTrue();
+        @event.IsRejected.Should().BeFalse();
+    }
 }

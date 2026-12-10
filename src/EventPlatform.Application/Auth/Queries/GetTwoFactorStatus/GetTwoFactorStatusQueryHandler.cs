@@ -18,10 +18,10 @@ public class GetTwoFactorStatusQueryHandler : IRequestHandler<GetTwoFactorStatus
 
     public async Task<TwoFactorStatusDto> Handle(GetTwoFactorStatusQuery request, CancellationToken cancellationToken)
     {
-        var user = await _context.Users.AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Id == _currentUser.UserId, cancellationToken)
+        return await _context.Users
+            .Where(u => u.Id == _currentUser.UserId)
+            .Select(u => new TwoFactorStatusDto(u.TwoFactorEnabled))
+            .FirstOrDefaultAsync(cancellationToken)
             ?? throw new DomainException("User not found.");
-
-        return new TwoFactorStatusDto(user.TwoFactorEnabled);
     }
 }

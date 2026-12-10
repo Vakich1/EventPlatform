@@ -40,18 +40,14 @@ public class EventStatusUpdateService : BackgroundService
             
             var now = DateTime.UtcNow;
             
-            var completedEvents = await context.Events
+            var completedCount = await context.Events
                 .Where(e => e.Status == EventStatus.Published && e.EndDate <= now)
-                .ToListAsync(cancellationToken);
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(e => e.Status, EventStatus.Completed)
+                    .SetProperty(e => e.UpdatedAt, now), cancellationToken);
 
-            foreach (var @event in completedEvents)
-                @event.Complete();
-
-            if (completedEvents.Any())
-            {
-                await context.SaveChangesAsync(cancellationToken);
-                _logger.LogInformation("Marked {Count} events as completed.", completedEvents.Count);
-            }
+            if (completedCount > 0)
+                _logger.LogInformation("Marked {Count} events as completed.", completedCount);
         }
         catch (Exception ex)
         {

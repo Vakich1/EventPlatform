@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -10,13 +11,14 @@ import api from '@/lib/api';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import EventDetailSkeleton from '@/components/EventDetailSkeleton';
-import PaymentModal from '@/components/PaymentModal';
 import EventCover from '@/components/ui/EventCover';
 import StatusBadge from '@/components/ui/StatusBadge';
 import Alert from '@/components/ui/Alert';
 import Avatar from '@/components/ui/Avatar';
 import { apiError, fmt, formatDate, goBack, money } from '@/lib/utils';
 import { useTranslation } from '@/i18n';
+
+const PaymentModal = dynamic(() => import('@/components/PaymentModal'));
 
 const DT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
 

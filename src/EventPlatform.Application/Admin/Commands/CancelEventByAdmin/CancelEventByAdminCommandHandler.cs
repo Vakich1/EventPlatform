@@ -28,7 +28,6 @@ public class CancelEventByAdminCommandHandler : IRequestHandler<CancelEventByAdm
             throw new DomainException("Event not found.");
 
         var tickets = await _context.Tickets
-            .Include(t => t.Registration)
             .Where(t => t.Registration.EventId == request.EventId
                         && t.Status == Domain.Enums.TicketStatus.Active)
             .ToListAsync(cancellationToken);

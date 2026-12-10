@@ -22,26 +22,40 @@ public class GetStatsQueryHandler : IRequestHandler<GetStatsQuery, StatsDto>
         if (!_currentUserService.IsAdmin)
             throw new ForbiddenException();
 
-        var totalUsers = await _context.Users.CountAsync(cancellationToken);
-        var blockedUsers = await _context.Users.CountAsync(u => u.IsBlocked, cancellationToken);
-        var totalEvents = await _context.Events.CountAsync(cancellationToken);
-        var publishedEvents = await _context.Events.CountAsync(e => e.Status == EventStatus.Published, cancellationToken);
-        var cancelledEvents = await _context.Events.CountAsync(e => e.Status == EventStatus.Cancelled, cancellationToken);
-        var completedEvents = await _context.Events.CountAsync(e => e.Status == EventStatus.Completed, cancellationToken);
-        var draftEvents = await _context.Events.CountAsync(e => e.Status == EventStatus.Draft, cancellationToken);
+        var users = await _context.Users
+            .GroupBy(_ => 1)
+            .Select(group => new
+            {
+                Total = group.Count(),
+                Blocked = group.Count(user => user.IsBlocked)
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        var events = await _context.Events
+            .GroupBy(_ => 1)
+            .Select(group => new
+            {
+                Total = group.Count(),
+                Published = group.Count(e => e.Status == EventStatus.Published),
+                Cancelled = group.Count(e => e.Status == EventStatus.Cancelled),
+                Completed = group.Count(e => e.Status == EventStatus.Completed),
+                Draft = group.Count(e => e.Status == EventStatus.Draft)
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
         var totalRegistrations = await _context.Registrations.CountAsync(cancellationToken);
         var totalRevenue = await _context.Payments
             .Where(p => p.Status == PaymentStatus.Succeeded)
             .SumAsync(p => p.Amount, cancellationToken);
 
         return new StatsDto(
-            totalUsers,
-            blockedUsers,
-            totalEvents,
-            publishedEvents,
-            cancelledEvents,
-            completedEvents,
-            draftEvents,
+            users?.Total ?? 0,
+            users?.Blocked ?? 0,
+            events?.Total ?? 0,
+            events?.Published ?? 0,
+            events?.Cancelled ?? 0,
+            events?.Completed ?? 0,
+            events?.Draft ?? 0,
             totalRegistrations,
             totalRevenue);
     }

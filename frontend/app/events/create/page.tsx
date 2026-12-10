@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -14,9 +15,10 @@ import PageHeader from '@/components/ui/PageHeader';
 import Stepper from '@/components/ui/Stepper';
 import Alert from '@/components/ui/Alert';
 import DateTimePicker from '@/components/ui/DateTimePicker';
-import MapPicker from '@/components/ui/MapPicker';
 import { apiError, fmt } from '@/lib/utils';
 import { useTranslation } from '@/i18n';
+
+const MapPicker = dynamic(() => import('@/components/ui/MapPicker'));
 
 const createEventSchema = z.object({
     title: z.string().min(1, 'ui.create.errTitle').max(200),
@@ -36,7 +38,7 @@ export default function CreateEventPage() {
     const { t } = useTranslation();
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
-    const [mapOpen, setMapOpen] = useState(false);
+    const [mapOpen, setMapOpen] = useState<boolean | null>(null);
     const { register, handleSubmit, watch, control, setValue, formState: { errors } } = useForm<CreateEventForm>({ resolver: zodResolver(createEventSchema) });
     const values = watch();
 
@@ -160,15 +162,17 @@ export default function CreateEventPage() {
                 </div>
             </div>
 
-            <MapPicker
-                open={mapOpen}
-                initialAddress={values.location}
-                onClose={() => setMapOpen(false)}
-                onConfirm={(address) => {
-                    setValue('location', address, { shouldValidate: true });
-                    setMapOpen(false);
-                }}
-            />
+            {mapOpen !== null && (
+                <MapPicker
+                    open={mapOpen}
+                    initialAddress={values.location}
+                    onClose={() => setMapOpen(false)}
+                    onConfirm={(address) => {
+                        setValue('location', address, { shouldValidate: true });
+                        setMapOpen(false);
+                    }}
+                />
+            )}
         </AppShell>
     );
 }

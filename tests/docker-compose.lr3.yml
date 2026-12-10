@@ -1,0 +1,31 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    platform: ${EVENTPLATFORM_LR3_CONTAINER_PLATFORM:?Run tests/run-lr3.sh}
+    environment:
+      POSTGRES_DB: eventplatform
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1::5432"
+    volumes:
+      - lab_database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d eventplatform"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    platform: ${EVENTPLATFORM_LR3_CONTAINER_PLATFORM:?Run tests/run-lr3.sh}
+    ports:
+      - "127.0.0.1::6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  lab_database:

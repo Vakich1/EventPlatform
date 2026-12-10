@@ -54,7 +54,7 @@ public class GetEventsQueryHandler : IRequestHandler<GetEventsQuery, PagedResult
                 e.Location,
                 e.StartDate,
                 e.Status.ToString(),
-                e.Organizer.FullName,
+                e.Organizer.FirstName + " " + e.Organizer.LastName,
                 e.TicketTypes.Sum(tt => tt.TotalQuantity - tt.SoldQuantity),
                 e.TicketTypes.Sum(tt => tt.TotalQuantity),
                 e.TicketTypes.Min(tt => (decimal?)tt.Price),

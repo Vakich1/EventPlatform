@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Search, Ticket } from 'lucide-react';
@@ -9,12 +10,13 @@ import api from '@/lib/api';
 import AppShell from '@/components/AppShell';
 import RegistrationCard from '@/components/RegistrationCard';
 import RegistrationCardSkeleton from '@/components/RegistrationCardSkeleton';
-import TicketModal from '@/components/TicketModal';
 import PageHeader from '@/components/ui/PageHeader';
 import Tabs from '@/components/ui/Tabs';
 import Alert from '@/components/ui/Alert';
 import EmptyState from '@/components/ui/EmptyState';
 import { useTranslation } from '@/i18n';
+
+const TicketModal = dynamic(() => import('@/components/TicketModal'));
 
 type Tab = 'upcoming' | 'past' | 'cancelled';
 

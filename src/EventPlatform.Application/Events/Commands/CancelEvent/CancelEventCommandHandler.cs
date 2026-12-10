@@ -26,10 +26,10 @@ public class CancelEventCommandHandler : IRequestHandler<CancelEventCommand>
             if (!_currentUserService.IsOrganizer)
                 throw new ForbiddenException("Only organizers and admins can cancel events.");
 
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Id == _currentUserService.UserId, cancellationToken);
-            
-            if (user is null || !user.IsApprovedOrganizer)
+            var isApproved = await _context.Users.AnyAsync(
+                u => u.Id == _currentUserService.UserId && u.IsApprovedOrganizer, cancellationToken);
+
+            if (!isApproved)
                 throw new ForbiddenException("Your organizer account has not been approved yet.");
         }
         
@@ -44,7 +44,6 @@ public class CancelEventCommandHandler : IRequestHandler<CancelEventCommand>
         @event.Cancel();
         
         var tickets = await _context.Tickets
-            .Include(t => t.Registration)
             .Where(t => t.Registration.EventId == request.Id && t.Status == Domain.Enums.TicketStatus.Active)
             .ToListAsync(cancellationToken);
 

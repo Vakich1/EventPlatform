@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -19,9 +20,10 @@ import Alert from '@/components/ui/Alert';
 import EmptyState from '@/components/ui/EmptyState';
 import ProgressBar from '@/components/ui/ProgressBar';
 import DateTimePicker from '@/components/ui/DateTimePicker';
-import MapPicker from '@/components/ui/MapPicker';
 import { apiError, fmt, formatDate, money } from '@/lib/utils';
 import { useTranslation } from '@/i18n';
+
+const MapPicker = dynamic(() => import('@/components/ui/MapPicker'));
 
 const updateEventSchema = z.object({
     title: z.string().min(1, 'Title is required').max(200),
@@ -62,7 +64,7 @@ export default function ManageEventPage() {
     const [error, setError] = useState<string | null>(null);
     const [confirm, setConfirm] = useState<null | 'submit' | 'cancel'>(null);
     const [pending, setPending] = useState<UpdateEventForm | null>(null);
-    const [mapOpen, setMapOpen] = useState(false);
+    const [mapOpen, setMapOpen] = useState<boolean | null>(null);
 
     const eventForm = useForm<UpdateEventForm>({ resolver: zodResolver(updateEventSchema) });
     const eventValues = eventForm.watch();
@@ -391,15 +393,17 @@ export default function ManageEventPage() {
                     isLoading={isSubmitting}
                 />
             )}
-            <MapPicker
-                open={mapOpen}
-                initialAddress={eventValues.location}
-                onClose={() => setMapOpen(false)}
-                onConfirm={(address) => {
-                    eventForm.setValue('location', address, { shouldValidate: true });
-                    setMapOpen(false);
-                }}
-            />
+            {mapOpen !== null && (
+                <MapPicker
+                    open={mapOpen}
+                    initialAddress={eventValues.location}
+                    onClose={() => setMapOpen(false)}
+                    onConfirm={(address) => {
+                        eventForm.setValue('location', address, { shouldValidate: true });
+                        setMapOpen(false);
+                    }}
+                />
+            )}
         </AppShell>
     );
 }

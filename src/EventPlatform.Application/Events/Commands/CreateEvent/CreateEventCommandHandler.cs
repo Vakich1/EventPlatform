@@ -27,10 +27,10 @@ public class CreateEventCommandHandler : IRequestHandler<CreateEventCommand, Gui
             if (!_currentUserService.IsOrganizer)
                 throw new ForbiddenException("Only organizers and admins can create events.");
 
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Id == _currentUserService.UserId, cancellationToken);
-            
-            if (user is null || !user.IsApprovedOrganizer)
+            var isApproved = await _context.Users.AnyAsync(
+                u => u.Id == _currentUserService.UserId && u.IsApprovedOrganizer, cancellationToken);
+
+            if (!isApproved)
                 throw new ForbiddenException("Your organizer account has not been approved yet.");
         }
         

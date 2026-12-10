@@ -121,4 +121,63 @@ public class UserTests
 
         user.FullName.Should().Be("John Doe");
     }
+
+    [Fact]
+    public void CreateFromGoogle_NormalizesEmailAndSuppliesMissingNames()
+    {
+        var user = User.CreateFromGoogle(" TEST@EMAIL.COM ", " ", "", "google-subject");
+
+        user.Email.Should().Be("test@email.com");
+        user.FullName.Should().Be("User Google");
+        user.GoogleSubject.Should().Be("google-subject");
+        user.HasPassword.Should().BeFalse();
+    }
+
+    [Fact]
+    public void LinkGoogle_PreservesExistingPasswordLogin()
+    {
+        var user = User.Create("test@email.com", "hash", "John", "Doe");
+
+        user.LinkGoogle("google-subject");
+
+        user.GoogleSubject.Should().Be("google-subject");
+        user.HasPassword.Should().BeTrue();
+    }
+
+    [Fact]
+    public void TwoFactor_RequiresASecretAndCanBeDisabled()
+    {
+        var user = User.Create("test@email.com", "hash", "John", "Doe");
+
+        Assert.Throws<DomainException>(user.EnableTwoFactor);
+        user.SetTwoFactorSecret("ABCDEFGH");
+        user.TwoFactorEnabled.Should().BeFalse();
+
+        user.EnableTwoFactor();
+        user.TwoFactorEnabled.Should().BeTrue();
+        user.TwoFactorSecret.Should().Be("ABCDEFGH");
+
+        user.DisableTwoFactor();
+        user.TwoFactorEnabled.Should().BeFalse();
+        user.TwoFactorSecret.Should().BeNull();
+    }
+
+    [Fact]
+    public void OrganizerApproval_RequiresPendingOrganizerAndRejectionClearsApproval()
+    {
+        var user = User.Create("test@email.com", "hash", "John", "Doe");
+        Assert.Throws<DomainException>(user.ApproveAsOrganizer);
+        Assert.Throws<DomainException>(user.RejectOrganizerRequest);
+
+        user.SetRole(UserRole.Organizer);
+        user.ApproveAsOrganizer();
+        user.IsApprovedOrganizer.Should().BeTrue();
+        user.OrganizerApprovedAt.Should().NotBeNull();
+        Assert.Throws<DomainException>(user.ApproveAsOrganizer);
+
+        user.RejectOrganizerRequest();
+        user.Role.Should().Be(UserRole.User);
+        user.IsApprovedOrganizer.Should().BeFalse();
+        user.OrganizerApprovedAt.Should().BeNull();
+    }
 }

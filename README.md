@@ -129,3 +129,32 @@ EventPlatform.API            # Minimal API endpoints, middleware
 ```bash
 dotnet test
 ```
+
+### Lab 3 browser tests and coverage
+
+From the repository root, start Docker Desktop and run:
+
+```bash
+bash tests/run-lr3.sh
+```
+
+The runner uses the .NET 10 SDK or newer, Node.js 20.9 or newer, PowerShell, Docker Compose and Python 3.
+Playwright downloads its Chromium browser on the first run. The API and frontend run on the host. Ports 33000 and 35220 must be free, or
+set `EVENTPLATFORM_LR3_FRONTEND_PORT` and `EVENTPLATFORM_LR3_API_PORT`.
+The runner starts PostgreSQL and Redis in a separate Compose project on
+automatically assigned loopback ports and removes the test database on exit.
+
+The runner saves xUnit and Playwright TRX files, Cobertura coverage and browser
+screenshots under `TestResults/lr3-*`. The 85% check applies to combined
+line coverage for the Domain and Application assemblies exercised by the unit
+suite. Playwright runs independently of the coverage result.
+
+To run only Playwright against an already running disposable lab stack with the
+seeded users and events, install Chromium once and run:
+
+```bash
+dotnet build tests/EventPlatform.PlaywrightTests/EventPlatform.PlaywrightTests.csproj
+pwsh tests/EventPlatform.PlaywrightTests/bin/Debug/net10.0/playwright.ps1 install chromium
+EVENTPLATFORM_E2E_URL=http://localhost:3000 \
+  dotnet test tests/EventPlatform.PlaywrightTests/EventPlatform.PlaywrightTests.csproj
+```

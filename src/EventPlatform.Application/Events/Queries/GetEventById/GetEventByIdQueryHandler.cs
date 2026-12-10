@@ -16,30 +16,26 @@ public class GetEventByIdQueryHandler : IRequestHandler<GetEventByIdQuery, Event
 
     public async Task<EventDetailDto> Handle(GetEventByIdQuery request, CancellationToken cancellationToken)
     {
-        var @event = await _context.Events
-            .Include(e => e.Organizer)
-            .Include(e => e.TicketTypes)
-            .FirstOrDefaultAsync(e => e.Id == request.Id, cancellationToken);
-        
-        if (@event is null)
-            throw new DomainException("Event not found.");
-
-        return new EventDetailDto(
-            @event.Id,
-            @event.Title,
-            @event.Description,
-            @event.Location,
-            @event.StartDate,
-            @event.EndDate,
-            @event.Status.ToString(),
-            @event.Organizer.FullName,
-            @event.CreatedAt,
-            @event.TicketTypes.Select(tt => new TicketTypeDto(
-                tt.Id,
-                tt.Name,
-                tt.Price,
-                tt.IsFree,
-                tt.TotalQuantity,
-                tt.AvailableQuantity)).ToList());
+        return await _context.Events
+            .Where(e => e.Id == request.Id)
+            .Select(e => new EventDetailDto(
+                e.Id,
+                e.Title,
+                e.Description,
+                e.Location,
+                e.StartDate,
+                e.EndDate,
+                e.Status.ToString(),
+                e.Organizer.FirstName + " " + e.Organizer.LastName,
+                e.CreatedAt,
+                e.TicketTypes.Select(tt => new TicketTypeDto(
+                    tt.Id,
+                    tt.Name,
+                    tt.Price,
+                    tt.Price == 0,
+                    tt.TotalQuantity,
+                    tt.TotalQuantity - tt.SoldQuantity)).ToList()))
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? throw new DomainException("Event not found.");
     }
 }
