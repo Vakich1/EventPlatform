@@ -126,20 +126,20 @@ EventPlatform.API            # Minimal API endpoints, middleware
 
 ## Running Tests
 
-```bash
-dotnet test
-```
-
-### Lab 3 browser tests and coverage
-
-From the repository root, start Docker Desktop and run:
+From the repository root, start Docker Desktop and run the full unit, coverage and browser suite with one command:
 
 ```bash
 bash tests/run-lr3.sh
 ```
 
+To run only the unit tests:
+
+```bash
+DOTNET_ROLL_FORWARD=Major dotnet test tests/EventPlatform.UnitTests/EventPlatform.UnitTests.csproj
+```
+
 The runner uses the .NET 10 SDK or newer, Node.js 20.9 or newer, PowerShell, Docker Compose and Python 3.
-Playwright downloads its Chromium browser on the first run. The API and frontend run on the host. Ports 33000 and 35220 must be free, or
+Playwright downloads its Chromium browser on the first run. Set `EVENTPLATFORM_E2E_HEADED=1` to run the browser tests in a visible Chromium window. The API and frontend run on the host. Ports 33000 and 35220 must be free, or
 set `EVENTPLATFORM_LR3_FRONTEND_PORT` and `EVENTPLATFORM_LR3_API_PORT`.
 The runner starts PostgreSQL and Redis in a separate Compose project on
 automatically assigned loopback ports and removes the test database on exit.
