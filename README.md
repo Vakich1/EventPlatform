@@ -126,6 +126,46 @@ EventPlatform.API            # Minimal API endpoints, middleware
 
 ## Running Tests
 
+From the repository root, start Docker Desktop and run the full unit, coverage and browser suite with one command.
+
+macOS/Linux:
+
 ```bash
-dotnet test
+bash tests/run-lr3.sh
+```
+
+Windows (PowerShell 7):
+
+```powershell
+pwsh -File .\tests\run-lr3.ps1
+```
+
+Both scripts start a disposable PostgreSQL and Redis stack, run the API and frontend, then stop them after testing. Install the .NET 10 SDK or newer, Node.js 20.9 or newer, Docker Desktop, PowerShell 7 and Python 3 first. Git Bash is not required on Windows.
+
+To run only the unit tests:
+
+```bash
+DOTNET_ROLL_FORWARD=Major dotnet test tests/EventPlatform.UnitTests/EventPlatform.UnitTests.csproj
+```
+
+On Windows, use `$env:DOTNET_ROLL_FORWARD='Major'; dotnet test tests/EventPlatform.UnitTests/EventPlatform.UnitTests.csproj` in PowerShell.
+
+Playwright downloads its Chromium browser on the first run. Set `EVENTPLATFORM_E2E_HEADED=1` to run the browser tests in a visible Chromium window. The API and frontend run on the host. Ports 33000 and 35220 must be free, or
+set `EVENTPLATFORM_LR3_FRONTEND_PORT` and `EVENTPLATFORM_LR3_API_PORT`.
+The runner starts PostgreSQL and Redis in a separate Compose project on
+automatically assigned loopback ports and removes the test database on exit.
+
+The runner saves xUnit and Playwright TRX files, Cobertura coverage and browser
+screenshots under `TestResults/lr3-*`. The 85% check applies to combined
+line coverage for the Domain and Application assemblies exercised by the unit
+suite. Playwright runs independently of the coverage result.
+
+To run only Playwright against an already running disposable lab stack with the
+seeded users and events, install Chromium once and run:
+
+```bash
+dotnet build tests/EventPlatform.PlaywrightTests/EventPlatform.PlaywrightTests.csproj
+pwsh tests/EventPlatform.PlaywrightTests/bin/Debug/net10.0/playwright.ps1 install chromium
+EVENTPLATFORM_E2E_URL=http://localhost:3000 \
+  dotnet test tests/EventPlatform.PlaywrightTests/EventPlatform.PlaywrightTests.csproj
 ```

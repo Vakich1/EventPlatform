@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Search, Sparkles } from 'lucide-react';
 import { EventSummary, PagedResult } from '@/types';
 import api from '@/lib/api';
@@ -38,28 +38,50 @@ export default function HomePage() {
     const [status, setStatus] = useState<'Published' | 'Completed'>('Published');
     const [isLoading, setIsLoading] = useState(true);
 
+    const searchRequest = useRef<AbortController | null>(null);
+
     const fetchEvents = async (search: string, st: string, page: number) => {
+        searchRequest.current?.abort();
+        const request = new AbortController();
+        searchRequest.current = request;
         setIsLoading(true);
         try {
             const response = await api.get<PagedResult<EventSummary>>('/events', {
                 params: { searchTerm: search || undefined, status: st, page, pageSize: 9 },
+                signal: request.signal,
             });
-            setEvents(response.data);
+            if (!request.signal.aborted) setEvents(response.data);
         } catch (error) {
-            console.error(error);
+            if (!request.signal.aborted) console.error(error);
         } finally {
-            setIsLoading(false);
+            if (!request.signal.aborted) setIsLoading(false);
         }
     };
 
     useEffect(() => {
-        api.get<PagedResult<EventSummary>>('/events', { params: { status: 'Published', page: 1, pageSize: 9 } })
-            .then(r => setEvents(r.data))
-            .catch(console.error)
-            .finally(() => setIsLoading(false));
-        api.get<PagedResult<EventSummary>>('/events', { params: { status: 'Published', page: 1, pageSize: 4 } })
-            .then(r => { setSoon(r.data.items); setTotal(r.data.totalCount); })
-            .catch(() => {});
+        const initialRequest = new AbortController();
+        api.get<PagedResult<EventSummary>>('/events', {
+            params: { status: 'Published', page: 1, pageSize: 9 },
+            signal: initialRequest.signal,
+        })
+            .then(({ data }) => {
+                if (initialRequest.signal.aborted) return;
+                setSoon(data.items.slice(0, 4));
+                setTotal(data.totalCount);
+                if (!searchRequest.current) setEvents(data);
+            })
+            .catch(error => {
+                if (!initialRequest.signal.aborted) console.error(error);
+            })
+            .finally(() => {
+                if (!initialRequest.signal.aborted && !searchRequest.current) setIsLoading(false);
+            });
+
+        return () => {
+            initialRequest.abort();
+            searchRequest.current?.abort();
+            searchRequest.current = null;
+        };
     }, []);
 
     const runSearch = (value: string) => {

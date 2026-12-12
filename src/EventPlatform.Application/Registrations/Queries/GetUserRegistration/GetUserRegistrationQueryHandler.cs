@@ -19,23 +19,16 @@ public class GetUserRegistrationQueryHandler : IRequestHandler<GetUserRegistrati
     public async Task<UserRegistrationDto?> Handle(GetUserRegistrationQuery request,
         CancellationToken cancellationToken)
     {
-        var registration = await _context.Registrations
-            .Include(r => r.TicketType)
-            .Include(r => r.Ticket)
-            .FirstOrDefaultAsync(r =>
-                    r.EventId == request.EventId &&
-                    r.UserId == _currentUserService.UserId &&
-                    r.Ticket != null &&
-                    r.Ticket.Status != TicketStatus.Cancelled,
-                    cancellationToken);
-        
-        if (registration is null)
-            return null;
-
-        return new UserRegistrationDto(
-            registration.Id,
-            registration.TicketTypeId,
-            registration.TicketType.Name,
-            registration.Ticket?.Status.ToString() ?? "No Ticket");
+        return await _context.Registrations
+            .Where(r => r.EventId == request.EventId &&
+                        r.UserId == _currentUserService.UserId &&
+                        r.Ticket != null &&
+                        r.Ticket.Status != TicketStatus.Cancelled)
+            .Select(r => new UserRegistrationDto(
+                r.Id,
+                r.TicketTypeId,
+                r.TicketType.Name,
+                r.Ticket!.Status.ToString()))
+            .FirstOrDefaultAsync(cancellationToken);
     }
 }

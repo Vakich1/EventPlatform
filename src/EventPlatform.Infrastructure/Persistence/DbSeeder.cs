@@ -46,9 +46,11 @@ public static class DbSeeder
             ("Кибербезопасность Конференция", "Конференция по информационной безопасности. Этичный хакинг, защита данных, compliance.", "Москва, РИА Новости", EventStatus.Cancelled, new DateTime(2026, 5, 10, 9, 0, 0, DateTimeKind.Utc), new DateTime(2026, 5, 11, 17, 0, 0, DateTimeKind.Utc), new[] { ("Стандарт", 0m, 100) }),
         };
 
+        // Keep the original spacing and duration of the demo events on each fresh database.
+        var dateOffset = DateTime.UtcNow.Date.AddDays(1) - events.Min(e => e.Start).Date;
         foreach (var (title, description, location, status, start, end, tickets) in events)
         {
-            var @event = Event.Create(title, description, location, start, end, adminUser.Id);
+            var @event = Event.Create(title, description, location, start + dateOffset, end + dateOffset, adminUser.Id);
 
             foreach (var (name, price, qty) in tickets)
             {
@@ -58,7 +60,11 @@ public static class DbSeeder
             switch (status)
             {
                 case EventStatus.Published:
+                    @event.Approve();
                     @event.Publish();
+                    break;
+                case EventStatus.Draft:
+                    @event.Approve();
                     break;
                 case EventStatus.Cancelled:
                     @event.Cancel();

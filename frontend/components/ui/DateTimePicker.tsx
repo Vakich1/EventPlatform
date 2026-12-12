@@ -43,11 +43,15 @@ export default function DateTimePicker({ id, value, onChange, min, invalid, plac
     const { t, language } = useTranslation();
     const rootRef = useRef<HTMLDivElement>(null);
     const [open, setOpen] = useState(false);
-    const selected = parseValue(value);
+    const selected = useMemo(() => parseValue(value), [value]);
     const [view, setView] = useState(() => startOfMonth(selected ?? new Date()));
     const [hour, setHour] = useState(selected?.getHours() ?? 10);
     const [minute, setMinute] = useState(selected?.getMinutes() ?? 0);
-    const minDate = parseValue(min ?? '');
+    const minDay = useMemo(() => {
+        const date = parseValue(min ?? '');
+        date?.setHours(0, 0, 0, 0);
+        return date;
+    }, [min]);
 
     useEffect(() => {
         if (!open) return;
@@ -64,20 +68,22 @@ export default function DateTimePicker({ id, value, onChange, min, invalid, plac
             setHour(selected.getHours());
             setMinute(selected.getMinutes());
         }
-    }, [value]);
+    }, [selected]);
 
     const locale = language === 'en' ? 'en-US' : 'ru-RU';
-    const monthLabel = view.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+    const monthLabel = open ? view.toLocaleDateString(locale, { month: 'long', year: 'numeric' }) : '';
     const weekdays = useMemo(() => {
+        if (!open) return [];
         const base = new Date(2024, 0, 1);
         return Array.from({ length: 7 }, (_, i) => {
             const d = new Date(base);
             d.setDate(base.getDate() + i);
             return d.toLocaleDateString(locale, { weekday: 'short' });
         });
-    }, [locale]);
+    }, [locale, open]);
 
     const cells = useMemo(() => {
+        if (!open) return [];
         const first = startOfMonth(view);
         const offset = (first.getDay() + 6) % 7;
         const total = daysInMonth(view);
@@ -86,7 +92,7 @@ export default function DateTimePicker({ id, value, onChange, min, invalid, plac
         for (let day = 1; day <= total; day++) out.push(new Date(view.getFullYear(), view.getMonth(), day));
         while (out.length % 7 !== 0) out.push(null);
         return out;
-    }, [view]);
+    }, [view, open]);
 
     const display = selected
         ? selected.toLocaleString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -103,12 +109,6 @@ export default function DateTimePicker({ id, value, onChange, min, invalid, plac
         const base = selected ?? new Date(view.getFullYear(), view.getMonth(), view.getDate(), h, m);
         const next = new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, m);
         onChange(toLocalValue(next));
-    };
-
-    const disabledDay = (day: Date) => {
-        if (!minDate) return false;
-        const floor = new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate());
-        return day < floor;
     };
 
     return (
@@ -145,7 +145,7 @@ export default function DateTimePicker({ id, value, onChange, min, invalid, plac
                         {cells.map((day, i) => {
                             if (!day) return <span key={`e-${i}`} className="h-9" />;
                             const active = selected ? sameDay(day, selected) : false;
-                            const off = disabledDay(day);
+                            const off = minDay !== null && day < minDay;
                             return (
                                 <button
                                     key={day.toISOString()}

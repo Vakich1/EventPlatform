@@ -1,3 +1,7 @@
+const dateOptions: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' };
+const timeOptions: Intl.DateTimeFormatOptions = { ...dateOptions, hour: '2-digit', minute: '2-digit' };
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+
 export function formatDate(
     dateString: string,
     options?: Intl.DateTimeFormatOptions,
@@ -7,15 +11,17 @@ export function formatDate(
         ? (localStorage.getItem('language') === 'en' ? 'en-US' : 'ru-RU')
         : 'ru-RU';
     
-    const defaultOptions: Intl.DateTimeFormatOptions = {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        ...(showTime && { hour: '2-digit', minute: '2-digit' }),
-    };
+    const opts = options ?? (showTime ? timeOptions : dateOptions);
+    const key = locale + JSON.stringify(opts);
+    let formatter = dateFormatters.get(key);
+    if (!formatter) {
+        formatter = new Intl.DateTimeFormat(locale, opts);
+        dateFormatters.set(key, formatter);
+    }
 
-    const opts = options ?? defaultOptions;
-    const text = opts.hour ? new Date(dateString).toLocaleString(locale, opts) : new Date(dateString).toLocaleDateString(locale, opts);
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'Invalid Date';
+    const text = formatter.format(date);
     return text.replace(/\s?г\./g, '');
 }
 

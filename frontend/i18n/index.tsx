@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
 import ru from './ru';
 import en from './en';
 
@@ -44,17 +44,18 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         document.documentElement.lang = language;
     }, [language]);
 
-    const setLanguage = (lang: 'ru' | 'en') => {
+    const setLanguage = useCallback((lang: 'ru' | 'en') => {
         setLanguageState(lang);
         localStorage.setItem('language', lang);
-    };
+    }, []);
 
-    const t = (path: string): string => {
+    const t = useCallback((path: string): string => {
         return getNestedValue(translations[language] as Record<string, unknown>, path);
-    };
+    }, [language]);
+    const contextValue = useMemo(() => ({ language, setLanguage, t }), [language, setLanguage, t]);
 
     return (
-        <I18nContext.Provider value={{ language, setLanguage, t }}>
+        <I18nContext.Provider value={contextValue}>
             {children}
         </I18nContext.Provider>
     );

@@ -43,6 +43,7 @@ interface MapPickerProps {
 
 export default function MapPicker({ open, initialAddress, onClose, onConfirm }: MapPickerProps) {
     const { t } = useTranslation();
+    const geocodeRequest = useRef<AbortController | null>(null);
     const mapRef = useRef<HTMLDivElement>(null);
     const centerRef = useRef(DEFAULT);
     const wheelAccumRef = useRef(0);
@@ -68,6 +69,7 @@ export default function MapPicker({ open, initialAddress, onClose, onConfirm }: 
 
     useEffect(() => {
         if (!open) return;
+        setLoading(false);
         setAddress(initialAddress || '');
         const el = mapRef.current;
         if (!el) return;
@@ -89,6 +91,7 @@ export default function MapPicker({ open, initialAddress, onClose, onConfirm }: 
         };
         el.addEventListener('wheel', onWheelNative, { passive: false });
         return () => {
+            geocodeRequest.current?.abort();
             ro.disconnect();
             el.removeEventListener('wheel', onWheelNative);
         };
@@ -124,19 +127,23 @@ export default function MapPicker({ open, initialAddress, onClose, onConfirm }: 
     }, [center, marker, size]);
 
     const reverseGeocode = async (lat: number, lng: number) => {
+        geocodeRequest.current?.abort();
+        const request = new AbortController();
+        geocodeRequest.current = request;
         setLoading(true);
         try {
             const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=ru`, {
                 headers: { Accept: 'application/json' },
+                signal: request.signal,
             });
             if (!res.ok) throw new Error('geo');
             const data = await res.json();
             const label = data.display_name as string | undefined;
-            setAddress(label || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+            if (!request.signal.aborted) setAddress(label || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
         } catch {
-            setAddress(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+            if (!request.signal.aborted) setAddress(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
         } finally {
-            setLoading(false);
+            if (!request.signal.aborted) setLoading(false);
         }
     };
 

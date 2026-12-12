@@ -27,10 +27,10 @@ public class GetMyEventsQueryHandler : IRequestHandler<GetMyEventsQuery, PagedRe
             if (!_currentUserService.IsOrganizer)
                 throw new ForbiddenException("Only organizers and admins can view their events.");
 
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Id == _currentUserService.UserId, cancellationToken);
-            
-            if (user is null || !user.IsApprovedOrganizer)
+            var isApproved = await _context.Users.AnyAsync(
+                u => u.Id == _currentUserService.UserId && u.IsApprovedOrganizer, cancellationToken);
+
+            if (!isApproved)
                 throw new ForbiddenException("Your organizer account has not been approved yet.");
         }
         
@@ -52,7 +52,7 @@ public class GetMyEventsQueryHandler : IRequestHandler<GetMyEventsQuery, PagedRe
                 e.Location,
                 e.StartDate,
                 e.Status.ToString(),
-                e.Organizer.FullName,
+                e.Organizer.FirstName + " " + e.Organizer.LastName,
                 e.TicketTypes.Sum(tt => tt.TotalQuantity - tt.SoldQuantity),
                 e.TicketTypes.Sum(tt => tt.TotalQuantity),
                 e.TicketTypes.Min(tt => (decimal?)tt.Price),
