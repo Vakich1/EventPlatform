@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:16-alpine
-    platform: ${EVENTPLATFORM_LR3_CONTAINER_PLATFORM:?Run tests/run-lr3.sh}
+    platform: ${EVENTPLATFORM_LR3_CONTAINER_PLATFORM:?Run tests/run-lr3.sh or tests/run-lr3.ps1}
     environment:
       POSTGRES_DB: eventplatform
       POSTGRES_USER: postgres
@@ -18,7 +18,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    platform: ${EVENTPLATFORM_LR3_CONTAINER_PLATFORM:?Run tests/run-lr3.sh}
+    platform: ${EVENTPLATFORM_LR3_CONTAINER_PLATFORM:?Run tests/run-lr3.sh or tests/run-lr3.ps1}
     ports:
       - "127.0.0.1::6379"
     healthcheck:

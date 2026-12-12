@@ -126,11 +126,21 @@ EventPlatform.API            # Minimal API endpoints, middleware
 
 ## Running Tests
 
-From the repository root, start Docker Desktop and run the full unit, coverage and browser suite with one command:
+From the repository root, start Docker Desktop and run the full unit, coverage and browser suite with one command.
+
+macOS/Linux:
 
 ```bash
 bash tests/run-lr3.sh
 ```
+
+Windows (PowerShell 7):
+
+```powershell
+pwsh -File .\tests\run-lr3.ps1
+```
+
+Both scripts start a disposable PostgreSQL and Redis stack, run the API and frontend, then stop them after testing. Install the .NET 10 SDK or newer, Node.js 20.9 or newer, Docker Desktop, PowerShell 7 and Python 3 first. Git Bash is not required on Windows.
 
 To run only the unit tests:
 
@@ -138,7 +148,8 @@ To run only the unit tests:
 DOTNET_ROLL_FORWARD=Major dotnet test tests/EventPlatform.UnitTests/EventPlatform.UnitTests.csproj
 ```
 
-The runner uses the .NET 10 SDK or newer, Node.js 20.9 or newer, PowerShell, Docker Compose and Python 3.
+On Windows, use `$env:DOTNET_ROLL_FORWARD='Major'; dotnet test tests/EventPlatform.UnitTests/EventPlatform.UnitTests.csproj` in PowerShell.
+
 Playwright downloads its Chromium browser on the first run. Set `EVENTPLATFORM_E2E_HEADED=1` to run the browser tests in a visible Chromium window. The API and frontend run on the host. Ports 33000 and 35220 must be free, or
 set `EVENTPLATFORM_LR3_FRONTEND_PORT` and `EVENTPLATFORM_LR3_API_PORT`.
 The runner starts PostgreSQL and Redis in a separate Compose project on
